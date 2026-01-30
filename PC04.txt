@@ -1,0 +1,1057 @@
+﻿Chapter 4
+
+Qengine (2D) — Quansistor Field
+Simulator
+
+A CA-like Operator Substrate with Mobile Composite Objects
+ProFCrank
+
+Abstract
+This chapter introduces Qengine (2D), a concrete, executable simu-
+lator designed to instantiate operator-first computation on a discrete
+two-dimensional substrate of quansistors. The engine serves as an exper-
+imental realization of Quansistor Field Computing, providing a minimal
+yet expressive environment in which locality, causality, determinism, and
+auditability are enforced by construction rather than by external control
+or global coordination.
+The Qengine substrate is defined as a grid of quansistors acting as
+local operator nodes, each constrained by a bounded sensing radius and
+capable of emitting only invariant-derived observables. Information is
+never stored or propagated as mutable global state; instead, observable
+structure arises from invariant fields computed locally from operator
+relations. Updates are strictly local, causally ordered, and independent
+of distant regions, ensuring compatibility with no-signalling constraints
+and eliminating hidden coordination channels.
+On top of this substrate, the chapter introduces mobile cells as composite
+quansistor objects embedded in the field rather than overwriting it.
+These entities interact with the substrate exclusively through locally
+observable invariants, with motion, coherence, and interaction emerging
+from invariant-driven update rules rather than explicit state transitions.
+Although the resulting dynamics are CA-like in their discreteness and
+locality, they differ fundamentally from classical cellular automata by
+rejecting state overwrite semantics in favor of operator evolution and
+invariant probing.
+The execution model of Qengine (2D) formalizes deterministic replay,
+causal scheduling, and asynchronous progress without centralized control.
+The simulator admits partitioned execution on message-driven substrates,
+including ICP-like environments, while preserving determinism, locality,
+and reproducibility. Invariant commitments replace exhaustive execu-
+tion logs, enabling auditability and verification without global state
+aggregation or disclosure of internal operator details.
+
+Within the QFC stack, Qengine (2D) functions as a reference execution environment for QVM
+concepts, bridging abstract operator theory and executable dynamics. It provides a testbed for
+studying emergence, distributed coordination, invariant-based verification, and causal compres-
+sion, while remaining intentionally minimal and substrate-agnostic. The chapter positions Qengine
+not as a physical model, but as a structurally faithful simulator for exploring quansistor-based
+computation under strict causal and architectural constraints.
+
+55
+
+
+
+1 Motivation and Why CA-like
+
+The Quansistor Engine (Qengin) is conceived as an experimental and conceptual apparatus for
+studying operator-based dynamics in a discrete spatial setting. Its primary goal is not to optimize
+performance or to reproduce known physical models, but to provide a controllable environment
+in which quansistor-based computation can be observed, tested, and audited.
+This chapter motivates the choice of a cellular-automata-like framework and clarifies why classical
+cellular automata are insufficient for the intended purpose.
+
+1.1 From Theory to Executable Models
+
+Quansistor Field Computing introduces an operator-first view of computation in which information
+is encoded in invariant structure rather than explicit state. While this perspective is theoretically
+coherent, its implications are difficult to assess without executable models.
+An engine is therefore required that:
+
+• enforces locality and causality by construction,
+• avoids global state access or centralized control,
+• supports deterministic replay and auditability,
+• allows emergent behavior to arise from simple local rules.
+
+Qengin is designed to fulfill this role.
+
+1.2 Why a Discrete Spatial Substrate
+
+A discrete spatial substrate provides a minimal and explicit notion of locality. By embedding
+quansistors on a two-dimensional grid, spatial separation, neighborhoods, and causal radius
+become concrete rather than abstract concepts.
+This choice:
+
+• makes locality explicit and enforceable,
+• enables region-based partitioning,
+• aligns naturally with distributed execution models.
+
+The grid is not a physical claim about space, but a modeling convenience that supports causal
+reasoning.
+
+1.3 Why Cellular Automata Are a Natural Starting Point
+
+Cellular automata provide a well-understood framework in which:
+• space is discretized,
+• interactions are local,
+• global behavior emerges from simple rules.
+
+These properties align closely with the requirements of quansistor-based systems. However,
+classical cellular automata operate on state values and update rules that overwrite those states.
+This is incompatible with an operator-centric view of computation.
+
+56
+
+
+
+1.4 Limitations of Classical Cellular Automata
+
+In classical cellular automata:
+• each cell stores a state,
+
+• updates replace state values,
+
+• information is represented symbolically.
+Such models implicitly assume that state values are the primary carriers of information. They
+provide no natural way to represent invariant structure, operator constraints, or audit-native
+computation.
+As a result, classical cellular automata are insufficient for modeling quansistor-based dynamics.
+
+1.5 CA-like, Not CA
+
+Qengin adopts the structural advantages of cellular automata while rejecting their state-based
+semantics.
+In Qengin:
+
+• each grid cell hosts a quansistor, not a state variable,
+
+• updates transform local operators rather than overwrite values,
+
+• information is expressed through invariant properties of operator fields.
+The system is therefore CA-like in its locality and discreteness, but not a cellular automaton in
+the classical sense.
+
+1.6 Why CA-like Models Support Emergence
+
+CA-like systems are uniquely suited for studying emergence. Because no global control or
+centralized logic is present, observed global patterns can be unambiguously attributed to local
+interaction rules.
+For Qengin, this property is essential:
+
+• it allows operator-level dynamics to manifest visibly,
+
+• it prevents hidden coordination channels,
+
+• it supports causal analysis of observed behavior.
+
+1.7 Relevance to Distributed and Audit-Native Execution
+
+The CA-like structure of Qengin mirrors the constraints of distributed execution environments.
+Each region can evolve independently, with interactions occurring only at boundaries.
+This makes the model particularly suitable for execution on deterministic, message-driven
+substrates such as the Internet Computer, where causality, reproducibility, and auditability are
+first-class concerns.
+
+57
+
+
+
+1.8 Scope of This Paper
+
+This paper focuses on a two-dimensional quansistor substrate with mobile, CA-like composite
+objects. The intent is to provide a minimal yet expressive model that demonstrates how operator-
+based computation can be simulated and analyzed in practice.
+Higher-dimensional extensions and specialized applications are left for future work.
+
+1.9 Roadmap
+
+The next chapter introduces the quansistor substrate model, defining the spatial grid, local sensing
+radius, and invariant fields. Subsequent chapters define mobile cells, update rules, execution on
+an ICP-like substrate, and illustrative scenarios.
+
+2 Quansistor Substrate Model (Grid, Radius, Invariants)
+
+This chapter defines the quansistor substrate that underlies Qengin (2D). The substrate provides
+a discrete spatial structure in which quansistors are embedded, local interactions are enforced,
+and invariant fields are defined. The intent is to formalize locality and causal accessibility without
+introducing state-based semantics.
+
+2.1 Discrete Spatial Grid
+
+The substrate is defined as a two-dimensional discrete grid
+
+G ⊂ Z2,
+
+where each grid position (x, y) ∈ G hosts exactly one quansistor.
+The grid serves as a modeling scaffold:
+
+• it enforces explicit spatial locality,
+• it defines neighborhoods and adjacency,
+• it supports partitioning into regions.
+
+No physical claim is made about the dimensionality or geometry of space; the grid is a computa-
+tional and conceptual abstraction.
+
+2.2 One Quansistor per Cell
+
+Each grid cell contains a single quansistor Qx,y. A quansistor is not a storage location for state
+values, but a local operator node characterized by:
+
+• a local operator or operator family,
+• a sensing radius Rx,y,
+• a set of locally computable invariant outputs.
+
+The quansistor does not maintain or broadcast explicit state. All interaction is mediated through
+operator structure and invariant probing.
+
+58
+
+
+
+2.3 Local Sensing Radius
+
+Each quansistor is associated with a sensing radius R ≥ 0, defining the region of the grid it can
+observe:
+
+NR(x, y) = {(x′, y′) ∈ G | ∥(x′, y′) − (x, y)∥ ≤ R}.
+
+The radius:
+• limits information access,
+• enforces causal locality,
+• may be uniform or heterogeneous across the grid.
+
+Crucially, sensing does not imply control. A quansistor may observe invariant structure within
+its radius, but cannot directly modify remote operators.
+
+2.4 Neighborhoods Beyond Immediate Adjacency
+
+Unlike classical cellular automata, neighborhoods are not restricted to immediate neighbors.
+Adjustable radii allow:
+
+• nearest-neighbor interactions (R = 1),
+• extended local fields (R > 1),
+• smooth gradients across space.
+
+This enables field-like behavior while preserving bounded locality.
+
+2.5 Invariant Fields on the Substrate
+
+Each quansistor computes a small set of invariant quantities derived from its local operator and
+the operators within its sensing radius. These invariants constitute the observable fields of the
+substrate.
+Examples of invariant fields include:
+
+• local stability or damping measures,
+• spectral gap or dispersion indicators,
+• potential- or energy-like quantities,
+• phase- or gauge-like parameters.
+
+The precise choice of invariants is task-dependent and parameterizable.
+
+2.6 Invariants as Observables, Not States
+
+Invariant values are observables extracted from operator structure. They are not persistent states
+in the classical sense and need not be stored indefinitely.
+This distinction ensures that:
+
+• information is structural rather than symbolic,
+• updates do not overwrite stored values,
+• auditability relies on invariant reproduction.
+
+59
+
+
+
+2.7 Local Update Scope
+
+Any update applied to a quansistor affects only:
+• its local operator,
+• invariant values derived from that operator,
+• future evolution reachable via causal propagation.
+
+There is no mechanism for instantaneous global updates or nonlocal writes.
+
+2.8 Substrate as an Operator Field
+
+Taken together, the grid of quansistors defines an operator field over a discrete domain. Spatial
+structure, locality, and interaction arise from:
+
+• grid topology,
+• sensing radii,
+• invariant-based coupling.
+
+The substrate itself is passive: it constrains and mediates interactions but does not impose global
+behavior.
+
+2.9 Preparation for Mobile Cells
+
+The invariant fields defined on the substrate provide the environmental context in which mobile
+cells operate. Mobile cells do not read global state; they respond only to locally observable
+invariant gradients.
+The next chapter introduces mobile cells as composite objects embedded in this substrate and
+defines their internal structure and interaction with the field.
+
+3 Mobile Cells as Composite Quansistor Objects
+This chapter introduces mobile cells: finite, composite objects embedded in the quansistor
+substrate. Unlike substrate quansistors, which define the spatial operator field, mobile cells act
+as coherent entities whose motion and behavior emerge from local interaction with invariant
+fields.
+Mobile cells are CA-like objects operating on the substrate rather than as the substrate.
+
+3.1 Separation of Substrate and Entities
+
+A central design principle of Qengin is the separation between:
+• the substrate, defined by a fixed grid of quansistors, and
+• entities, defined as mobile, composite structures.
+
+This separation prevents conflation of space and object, a limitation present in many classical
+cellular automata. Mobile cells do not overwrite substrate cells; they interact with them through
+locally observable invariants.
+
+60
+
+
+
+3.2 Definition of a Mobile Cell
+
+A mobile cell is defined as a finite set of quansistors
+
+C = {Q1, Q2, . . . , QN },
+
+together with:
+• an internal coupling graph,
+• a coherence rule maintaining structural integrity,
+• a sensing radius for substrate interaction,
+• a motion functional defined on local invariants.
+
+The size N is fixed per cell type but parameterizable across simulations.
+
+3.3 Minimal Cell Geometry
+
+For illustrative purposes, we consider a minimal yet expressive geometry:
+• one core quansistor,
+• a surrounding shell of quansistors forming a local neighborhood.
+
+This configuration supports orientation, rotation, and translation while remaining computationally
+lightweight. More complex geometries may be defined without altering the conceptual framework.
+
+3.4 Rigid and Elastic Cell Modes
+
+Mobile cells may operate in different structural regimes:
+
+Rigid mode. Relative distances between constituent quansistors are fixed. The cell behaves
+as a rigid body, undergoing translation and rotation without deformation.
+
+Elastic mode. Relative distances are maintained only approximately via soft constraints. The
+cell may deform under interaction with the substrate while preserving overall coherence.
+Both modes share the same interface to the substrate and differ only in internal coupling rules.
+
+3.5 Local Interaction with the Substrate
+
+Each mobile cell interacts with the substrate exclusively through locally observable invariant
+fields. No direct access to substrate operators or global state is permitted.
+The cell samples invariant values within its sensing radius and constructs local summaries such
+as gradients or directional contrasts.
+
+3.6 Motion as Emergent Drift
+
+Motion of a mobile cell is not commanded explicitly. Instead, it emerges from local updates
+driven by a motion functional:
+
+M : {local invariants} → ∆configuration.
+
+61
+
+
+
+Typical motion functionals may:
+• minimize local potential-like invariants,
+• maximize stability or coherence measures,
+• follow invariant phase contours.
+
+This produces field-following trajectories analogous to drift in physical fields.
+
+3.7 CA-like Behavior Without State Overwrite
+
+Although mobile cells exhibit behavior reminiscent of cellular automata, their operation differs
+fundamentally:
+
+• no discrete state is stored or overwritten,
+• updates transform operator relationships,
+• behavior depends on invariant structure rather than neighbor states.
+
+CA-like dynamics thus arise from rule-based interaction with a field, not from symbolic state
+transitions.
+
+3.8 Interaction Between Mobile Cells
+
+Mobile cells may interact indirectly through the substrate:
+• by modifying local invariant fields,
+• by creating gradients sensed by other cells,
+• by competing for stable regions of the field.
+
+Direct cell-to-cell signalling is not required and not assumed.
+
+3.9 Coherence and Persistence
+
+A mobile cell persists as long as its internal coherence rule is satisfied. Loss of coherence may
+result in:
+
+• fragmentation into smaller cells,
+• absorption into the substrate,
+• transformation into a different cell type.
+
+Such events are governed entirely by local interaction and invariant thresholds.
+
+3.10 Role in Qengin Simulations
+
+Mobile cells serve as observable agents within Qengin simulations. Their trajectories, interactions,
+and persistence provide insight into how operator- based fields give rise to structured, dynamic
+phenomena.
+They are not intended as biological or physical models, but as abstract entities for exploring
+quansistor-based computation.
+
+62
+
+
+
+3.11 Transition
+
+Having defined mobile cells as composite quansistor objects, the next chapter formalizes the
+update rules governing substrate evolution, cell updates, and their causal ordering within a
+simulation step.
+
+4 Local Update Rules and Causal Scheduling
+
+This chapter formalizes the evolution mechanism of Qengin (2D). We define how local updates
+are applied to the quansistor substrate and to mobile cells, and how these updates are scheduled
+to preserve locality, causality, and deterministic replay.
+The central requirement is that all evolution arises from local rules applied in a causally admissible
+order, without global coordination or hidden synchronization.
+
+4.1 Discrete Simulation Time
+
+Time is modeled as a sequence of discrete steps indexed by t ∈ N. Each step represents a bounded
+interval during which local updates are computed and applied.
+Discrete time is adopted for clarity and auditability. Continuous-time dynamics may be approxi-
+mated by sufficiently small time steps without altering the conceptual framework.
+
+4.2 Locality of Updates
+
+All update rules in Qengin are local by construction. An update applied at grid position (x, y)
+may depend only on:
+
+• the local quansistor Qx,y,
+• invariant fields observable within its sensing radius,
+• locally available information from mobile cells intersecting the region.
+
+No update rule may depend on global state, distant regions, or future values.
+
+4.3 Substrate Update Phase
+
+In the first phase of each time step, the substrate evolves independently of mobile cell motion.
+For each grid cell (x, y):
+
+• invariant fields are recomputed from local operator structure,
+• operator parameters may be updated according to local interaction rules,
+• no mobile cell positions are modified.
+
+This phase establishes the environmental context for subsequent cell updates.
+
+4.4 Mobile Cell Update Phase
+
+In the second phase, mobile cells update their internal configuration and motion based on locally
+observed invariant fields.
+For each mobile cell C:
+
+63
+
+
+
+• local invariant samples are collected within the cell’s sensing radius,
+• a motion functional evaluates directional or configurational change,
+• internal coupling rules enforce rigidity or elasticity,
+• proposed movement or deformation is computed.
+
+No mobile cell directly modifies substrate operators during this phase.
+
+4.5 Commit Phase and Consistency
+
+In the final phase, proposed updates are committed:
+• mobile cell positions and configurations are updated,
+• any local substrate modifications induced by cell presence are applied,
+• conflicts are resolved using predefined local resolution rules.
+
+Commit rules are deterministic and depend only on locally available information, ensuring
+reproducibility.
+
+4.6 Causal Ordering
+
+The three-phase structure enforces causal ordering:
+1. substrate update,
+2. cell update,
+3. commit.
+
+Information flows forward in time and outward in space through successive local interactions.
+No update in a given step can depend on results of updates outside its causal neighborhood.
+
+4.7 Asynchronous Interpretation
+
+Although described synchronously for clarity, the update scheme admits an asynchronous
+interpretation. Regions of the grid may advance independently as long as causal dependencies
+are respected.
+This property is essential for distributed execution on message-driven substrates.
+
+4.8 Determinism and Replay
+
+Given:
+• identical initial operator configurations,
+• identical mobile cell definitions,
+• identical update rules,
+
+the evolution of the system is deterministic.
+Deterministic replay does not require storage of full histories. Reproduction of invariant outcomes
+suffices to verify correctness.
+
+64
+
+
+
+4.9 Absence of Hidden Communication Channels
+
+Because updates depend only on local information and are causally ordered, no hidden commu-
+nication channels can arise. Mobile cells cannot signal arbitrarily through the substrate, and
+substrate updates cannot instantaneously coordinate distant regions.
+This guarantees compatibility with no-signalling constraints.
+
+4.10 Scheduling Independence
+
+No global scheduler or clock signal is required beyond the conceptual time step. All ordering
+constraints are local and implicit in the update rules.
+This prevents centralized control and supports scalable execution.
+
+4.11 Transition
+
+With local update rules and causal scheduling defined, the next chapter examines how Qengin
+(2D) can be partitioned and executed on an ICP-like substrate while preserving determinism,
+causality, and auditability.
+
+5 Execution on an ICP-like Substrate (Partitioning and Messag-
+ing)
+
+This chapter describes how the Qengin (2D) model can be executed on a message-driven,
+deterministic substrate such as the Internet Computer (ICP). The focus is not on performance
+optimization, but on preserving locality, causality, and reproducibility under distributed execution.
+The execution model presented here is substrate-agnostic but aligns naturally with ICP semantics.
+
+5.1 Motivation for Partitioned Execution
+
+The quansistor substrate is spatially extended and locally interacting by design. This structure
+lends itself naturally to partitioning into regions that can be executed independently.
+Partitioned execution:
+
+• enforces locality at the execution level,
+• enables horizontal scalability,
+• avoids centralized coordination.
+
+5.2 Region Decomposition
+
+The grid G is decomposed into disjoint regions ⋃
+G = Ri,
+
+i
+
+where each region Ri contains a contiguous subset of grid cells.
+Each region:
+
+• hosts a subset of substrate quansistors,
+
+65
+
+
+
+• manages mobile cells currently intersecting the region,
+• executes local update rules autonomously.
+
+Regions are chosen to minimize boundary interaction while preserving flexibility.
+
+5.3 Mapping Regions to Execution Units
+
+Each region Ri is mapped to an independent execution unit. In an ICP-like environment, this
+corresponds naturally to a canister.
+The execution unit:
+
+• maintains local operator and invariant data,
+• performs substrate and cell update phases,
+• participates in boundary communication.
+
+No execution unit has access to global state.
+
+5.4 Boundary Conditions and Causal Interfaces
+
+Regions interact only through shared boundaries. For each region, a boundary interface exposes:
+• invariant summaries at boundary cells,
+• mobile cell entry and exit events,
+• causal timestamps or step indices.
+
+Boundary interfaces do not expose internal operator details, preserving locality and encapsulation.
+
+5.5 Message-Driven Interaction
+
+All inter-region interaction is mediated by messages. Messages may carry:
+• invariant field values at region boundaries,
+• notifications of mobile cell migration,
+• synchronization markers for causal ordering.
+
+Messages are processed asynchronously but in a causally consistent manner.
+
+5.6 Causal Messaging Semantics
+
+Messages are tagged with the originating time step and region identity. A region may process a
+message only if it originates from its causal past.
+This ensures that:
+
+• no future information is accessed,
+• spacelike-separated regions cannot coordinate instantaneously,
+• execution remains causally admissible.
+
+66
+
+
+
+5.7 Deterministic Message Handling
+
+To preserve deterministic replay, message handling obeys strict rules:
+• messages are processed in a deterministic order,
+• message content is immutable,
+• local updates depend only on received messages and local state.
+
+Given identical initial conditions and message histories, execution outcomes are identical.
+
+5.8 Mobile Cell Migration Between Regions
+
+When a mobile cell crosses a region boundary:
+• its ownership is transferred to the destination region,
+• a migration message carries the cell’s internal configuration,
+• no duplication or concurrent ownership is permitted.
+
+Migration respects causal order and does not introduce nonlocal effects.
+
+5.9 Asynchrony and Progress Guarantees
+
+Regions may advance at different rates, subject to causal constraints. As long as boundary
+messages are eventually delivered, global progress is ensured.
+This supports execution on substrates with variable latency and scheduling.
+
+5.10 Auditability and Replay
+
+Each region may periodically emit compact audit artifacts, such as hashes of local invariant
+summaries or operator checkpoints.
+Global auditability is achieved by:
+
+• combining regional audit artifacts,
+• replaying execution under identical inputs,
+• verifying invariant consistency.
+
+Full execution logs are not required.
+
+5.11 Why ICP Is a Natural Fit
+
+The Internet Computer provides:
+• deterministic execution,
+• message-based interaction,
+• strong isolation between execution units.
+
+These properties align directly with the requirements of Qengin (2D), making ICP a natural
+substrate for deployment, though not the only possible one.
+
+67
+
+
+
+5.12 Transition
+
+With execution semantics established, the next chapter addresses deterministic replay, audit
+mechanisms, and invariant-based verification at the system level.
+
+6 Deterministic Replay, Auditability, and Invariant Commit-
+ments
+
+This chapter formalizes the mechanisms by which Qengin (2D) supports deterministic replay,
+auditability, and verification without reliance on exhaustive execution logs. These properties
+are essential for treating Qengin as a QVM-compatible experimental engine rather than as a
+visualization or simulation toy.
+
+6.1 Determinism as a Design Requirement
+
+Determinism is a foundational requirement of Qengin. Given:
+• identical initial substrate configuration,
+• identical mobile cell definitions,
+• identical local update rules,
+• identical message delivery order,
+
+the evolution of the system is fully determined.
+No randomness is introduced implicitly. Any stochasticity must be explicit, parameterized, and
+externally provided.
+
+6.2 Replay Without Full Execution Histories
+
+Classical replay mechanisms rely on recording all nondeterministic events and execution traces.
+This approach scales poorly and obscures semantic meaning.
+Qengin replaces history-based replay with structural replay:
+
+• the system is re-executed from the same initial configuration,
+• invariant outcomes are recomputed,
+• correctness is judged by invariant equivalence.
+
+Replay focuses on what must be preserved, not on how it was procedurally obtained.
+
+6.3 Invariant Commitments
+
+At selected time steps or epochs, each execution region produces an invariant commitment:
+
+Ci(t) = Commit(Ii(t)),
+
+where Ii(t) denotes the region’s invariant summaries.
+Commitments are compact, immutable, and representation-independent.
+
+68
+
+
+
+6.4 Commitment Scope and Granularity
+
+Invariant commitments may be produced at different granularities:
+• per region,
+• per time window,
+• per simulation phase.
+
+Granularity is a design choice balancing audit resolution against storage and communication
+cost.
+
+6.5 Global Audit Composition
+
+Global audit verification is achieved by compos⊗ing regional commitments:
+C(t) = Ci(t),
+
+i
+
+where the composition operator preserves ordering and identity but does not require access to
+underlying operator data.
+This enables system-wide verification without centralized state aggregation.
+
+6.6 Audit Without State Disclosure
+
+Invariant commitments do not reveal internal operator parameters, mobile cell configurations, or
+proprietary update rules.
+Auditability is therefore compatible with:
+
+• privacy preservation,
+• intellectual property protection,
+• selective disclosure.
+
+Only invariant structure relevant to correctness is exposed.
+
+6.7 Detection of Deviations and Faults
+
+Any deviation from the declared update rules, message ordering, or operator evolution manifests
+as a mismatch in invariant commitments.
+Such mismatches:
+
+• are locally detectable,
+• propagate through commitment composition,
+• invalidate subsequent commitments.
+
+Fault detection is therefore structural rather than procedural.
+
+6.8 Temporal Integrity
+
+Invariant commitments establish a temporal chain:
+C(t0) → C(t1) → · · · → C(tn),
+
+69
+
+
+
+providing an auditable record of system evolution.
+This chain does not encode history, but enforces temporal consistency.
+
+6.9 Compatibility with Distributed Execution
+
+Because commitments are produced locally and composed causally, auditability does not require
+synchronized global checkpoints.
+This property is essential for execution on asynchronous, message-driven substrates such as ICP.
+
+6.10 Relation to QVM Semantics
+
+Within the QVM perspective, invariant commitments serve as:
+• execution certificates,
+• correctness witnesses,
+• replay anchors.
+
+Qengin thus functions as a concrete instantiation of QVM execution semantics in a spatially
+extended, CA-like setting.
+
+6.11 Transition
+
+With deterministic replay and auditability established, the next chapter presents illustrative
+scenarios demonstrating how Qengin (2D) behaves under simple configurations and how emergent
+dynamics arise from local rules.
+
+7 Deterministic Replay, Auditability, and Invariant Commit-
+ments
+
+This chapter formalizes the mechanisms by which Qengin (2D) supports deterministic replay,
+auditability, and verification without reliance on exhaustive execution logs. These properties
+are essential for treating Qengin as a QVM-compatible experimental engine rather than as a
+visualization or simulation toy.
+
+7.1 Determinism as a Design Requirement
+
+Determinism is a foundational requirement of Qengin. Given:
+• identical initial substrate configuration,
+• identical mobile cell definitions,
+• identical local update rules,
+• identical message delivery order,
+
+the evolution of the system is fully determined.
+No randomness is introduced implicitly. Any stochasticity must be explicit, parameterized, and
+externally provided.
+
+70
+
+
+
+7.2 Replay Without Full Execution Histories
+
+Classical replay mechanisms rely on recording all nondeterministic events and execution traces.
+This approach scales poorly and obscures semantic meaning.
+Qengin replaces history-based replay with structural replay:
+
+• the system is re-executed from the same initial configuration,
+• invariant outcomes are recomputed,
+• correctness is judged by invariant equivalence.
+
+Replay focuses on what must be preserved, not on how it was procedurally obtained.
+
+7.3 Invariant Commitments
+
+At selected time steps or epochs, each execution region produces an invariant commitment:
+
+Ci(t) = Commit(Ii(t)),
+
+where Ii(t) denotes the region’s invariant summaries.
+Commitments are compact, immutable, and representation-independent.
+
+7.4 Commitment Scope and Granularity
+
+Invariant commitments may be produced at different granularities:
+• per region,
+• per time window,
+• per simulation phase.
+
+Granularity is a design choice balancing audit resolution against storage and communication
+cost.
+
+7.5 Global Audit Composition
+
+Global audit verification is achieved by compos⊗ing regional commitments:
+
+C(t) = Ci(t),
+i
+
+where the composition operator preserves ordering and identity but does not require access to
+underlying operator data.
+This enables system-wide verification without centralized state aggregation.
+
+7.6 Audit Without State Disclosure
+
+Invariant commitments do not reveal internal operator parameters, mobile cell configurations, or
+proprietary update rules.
+Auditability is therefore compatible with:
+
+• privacy preservation,
+
+71
+
+
+
+• intellectual property protection,
+• selective disclosure.
+
+Only invariant structure relevant to correctness is exposed.
+
+7.7 Detection of Deviations and Faults
+
+Any deviation from the declared update rules, message ordering, or operator evolution manifests
+as a mismatch in invariant commitments.
+Such mismatches:
+
+• are locally detectable,
+• propagate through commitment composition,
+• invalidate subsequent commitments.
+
+Fault detection is therefore structural rather than procedural.
+
+7.8 Temporal Integrity
+
+Invariant commitments establish a temporal chain:
+
+C(t0) → C(t1) → · · · → C(tn),
+
+providing an auditable record of system evolution.
+This chain does not encode history, but enforces temporal consistency.
+
+7.9 Compatibility with Distributed Execution
+
+Because commitments are produced locally and composed causally, auditability does not require
+synchronized global checkpoints.
+This property is essential for execution on asynchronous, message-driven substrates such as ICP.
+
+7.10 Relation to QVM Semantics
+
+Within the QVM perspective, invariant commitments serve as:
+• execution certificates,
+• correctness witnesses,
+• replay anchors.
+
+Qengin thus functions as a concrete instantiation of QVM execution semantics in a spatially
+extended, CA-like setting.
+
+7.11 Transition
+
+With deterministic replay and auditability established, the next chapter presents illustrative
+scenarios demonstrating how Qengin (2D) behaves under simple configurations and how emergent
+dynamics arise from local rules.
+
+72
+
+
+
+8 Limits, Extensions, and Open Problems
+
+This final chapter delineates the limits of the Qengin (2D) model, outlines possible extensions,
+and identifies open research problems. The objective is to clearly define the scope of the engine
+as presented and to prevent overinterpretation of its capabilities.
+
+8.1 Conceptual and Structural Limits
+
+Qengin (2D) is intentionally minimal. It does not attempt to model full physical reality, biological
+systems, or general-purpose computation.
+In particular, the model:
+
+• operates on a discrete spatial grid,
+• employs simplified operator abstractions,
+• prioritizes causal clarity over expressiveness.
+
+These choices limit realism but enhance interpretability and auditability.
+
+8.2 Limits of CA-like Dynamics
+
+Although CA-like in structure, Qengin does not inherit all properties of classical cellular automata.
+The absence of explicit state variables and global rules means that:
+
+• some classical CA behaviors cannot be reproduced directly,
+• pattern taxonomy differs from state-based CA classifications,
+• universality claims are intentionally avoided.
+
+CA-like behavior in Qengin should be understood as structural analogy, not equivalence.
+
+8.3 Scalability Constraints
+
+While partitioning and message-driven execution support scalability, practical limits remain:
+• sensing radius increases communication cost,
+• large numbers of mobile cells increase boundary traffic,
+• invariant computation may dominate local execution time.
+
+These constraints reflect inherent trade-offs between locality and expressiveness.
+
+8.4 Determinism vs. Stochasticity
+
+Qengin is deterministic by default. Introducing stochastic elements is possible but requires
+careful handling to preserve replay and audit semantics.
+Open questions remain regarding:
+
+• controlled stochastic perturbations,
+• probabilistic invariant commitments,
+• reproducible randomness under distributed execution.
+
+73
+
+
+
+8.5 Extension to Higher Dimensions
+
+The two-dimensional substrate is chosen for conceptual clarity. Extensions to three or higher
+dimensions are straightforward in principle but introduce:
+
+• increased neighborhood complexity,
+• more expensive invariant evaluation,
+• reduced visual interpretability.
+
+Such extensions are natural candidates for future work.
+
+8.6 Richer Operator and Invariant Models
+
+The current presentation assumes relatively simple operator structures and invariant families.
+More expressive models could include:
+
+• multi-scale or hierarchical invariants,
+• time-accumulated spectral summaries,
+• adaptive invariant selection.
+
+These extensions raise questions about computational cost and auditability.
+
+8.7 Learning and Adaptation
+
+An open research direction is the integration of learning mechanisms:
+• adaptation of motion functionals,
+• evolution of internal coupling rules,
+• invariant-driven feedback loops.
+
+Any such integration must respect locality, causality, and determinism constraints.
+
+8.8 Relation to Physical and Biological Models
+
+While Qengin exhibits behaviors reminiscent of physical or biological systems, it is not intended
+as a faithful model of either.
+Care must be taken to avoid:
+
+• anthropomorphic interpretation of mobile cells,
+• misidentification with physical forces,
+• claims of biological realism.
+
+Analogies are illustrative, not explanatory.
+
+8.9 Open Problems
+
+Several foundational questions remain open:
+• What invariant families best capture meaningful global behavior?
+
+74
+
+
+
+• How should sensing radius be optimized dynamically?
+• Can invariant commitments be hierarchically composed?
+• What formal guarantees can be established for invariant sufficiency?
+• How does Qengin relate to known classes of distributed dynamical systems?
+
+Addressing these problems will require further theoretical and experimental work.
+
+8.10 Broader Perspective
+
+Qengin (2D) should be viewed as an experimental platform rather than a finished system. Its
+value lies in making operator-based computation concrete, observable, and auditable under strict
+causal constraints.
+It demonstrates that quansistor-based ideas can be instantiated in a running engine without
+sacrificing determinism or locality.
+
+8.11 Conclusion
+
+This paper has introduced Qengin (2D) as a CA-like, operator-based simulation engine built on a
+quansistor substrate with mobile composite entities. By separating space from entities, enforcing
+local updates, and relying on invariant structure rather than state, Qengin provides a concrete
+realization of QVM principles on a distributed, ICP-compatible substrate.
+The model is intentionally modest in scope, yet sufficiently rich to serve as a testbed for further
+exploration of quansistor field computation.
+
+75
