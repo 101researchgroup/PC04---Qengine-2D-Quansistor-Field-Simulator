@@ -7,7 +7,7 @@
 **ISBN:** 978-80-11-08018-1  
 
 **Project home:** https://101research.group  
-**GitHub:** https://github.com/101researchgroup/PC04---Qengine-(2D)---Quansistor-Field-Simulator
+**GitHub:** https://github.com/101researchgroup/PC04---Qengine-2D-Quansistor-Field-Simulator
 
 ---
 
